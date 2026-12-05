@@ -24,7 +24,7 @@ python -m venv .venv
 .\.venv\Scripts\python.exe backend\app.py
 ```
 
-The API starts at `http://127.0.0.1:5000`. SQLite is initialized automatically at `backend\wattwise.db`. To use another database file, set `WATTWISE_DATABASE` before starting Flask. Set `WATTWISE_CORS_ORIGINS` to a comma-separated list of exact frontend origins when testing cross-origin requests.
+The API starts at `http://127.0.0.1:5000`. SQLite is initialized automatically at `backend\wattwise.db`. To use another database file, set `WATTWISE_DATABASE` before starting Flask. CORS allows `http://localhost:5173`, `http://localhost:3000`, and the existing `http://127.0.0.1:5173` origin by default. Add future frontend origins through the comma-separated `WATTWISE_CORS_ORIGINS` environment variable.
 
 ### Terminal 2: React dashboard
 
@@ -33,7 +33,7 @@ npm.cmd install
 npm.cmd run dev
 ```
 
-Open the Vite URL printed in the terminal (normally `http://127.0.0.1:5173`). Create a root `.env` file with `VITE_API_URL=http://127.0.0.1:5000/api`, then restart Vite. Production builds require `VITE_API_URL` to be an absolute HTTPS URL; there is no production localhost fallback.
+Open the Vite URL printed in the terminal (normally `http://127.0.0.1:5173`). The checked-in `.env.development` points local Vite development at the deployed Render API. To use a local Flask process instead, set `VITE_API_URL=http://127.0.0.1:5000/api` in the shell before starting Vite. Production builds require `VITE_API_URL` to be an absolute HTTPS URL; there is no production localhost fallback.
 
 ## Production deployment
 
@@ -42,7 +42,7 @@ Open the Vite URL printed in the terminal (normally `http://127.0.0.1:5173`). Cr
 - Import the project root and select the Vite framework preset.
 - Build command: `npm run build`
 - Output directory: `dist`
-- Set the build-time environment variable `VITE_API_URL` to the Render API base URL, including `/api` (for example, `https://<your-render-service>.onrender.com/api`). Production builds fail if this is missing, not HTTPS, or points to localhost. Redeploy after changing it.
+- The production-mode default in `.env.production` sets `VITE_API_URL=https://wattwise-sme.onrender.com/api`. You can also set this build-time variable in Vercel; its value overrides the file. Production builds fail if the URL is missing, not HTTPS, or points to localhost.
 
 ### Backend on Render
 
@@ -50,7 +50,7 @@ Open the Vite URL printed in the terminal (normally `http://127.0.0.1:5173`). Cr
 - The image installs Tesseract OCR and English language data, then runs the Flask `app` with Gunicorn. The process binds to `0.0.0.0:$PORT`; Render supplies `PORT` (the image defaults to `10000` for local Docker runs).
 - Set the Render health check path to `/api/health`.
 - Attach a persistent disk mounted at `/var/data`, then set `WATTWISE_DATABASE=/var/data/wattwise.db`. Render disks require a paid web service, are limited to one service instance, and are not available during builds. The app creates the directory/table as needed and does not replace existing database contents.
-- Set `WATTWISE_CORS_ORIGINS` to your exact Vercel origin, such as `https://<your-project>.vercel.app`. Add any custom domain as another comma-separated origin. Do not use `*`.
+- When you deploy the frontend, add its exact origin (for example, `https://<your-project>.vercel.app`) to `WATTWISE_CORS_ORIGINS`. The local development origins remain allowed. Add any custom domain as another comma-separated origin. Do not use `*`.
 - The health endpoint is `GET /api/health`.
 
 The database file inside a container is not durable without the persistent disk. Back up or migrate existing SQLite data separately if it needs to move to Render; the deployment image intentionally excludes local `.db` files.

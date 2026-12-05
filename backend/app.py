@@ -65,15 +65,18 @@ def extract_pdf_text(data):
 def create_app(database_path=None):
     app = Flask(__name__)
     app.config["MAX_CONTENT_LENGTH"] = MAX_UPLOAD_BYTES
-    configured_origins = os.environ.get(
-        "WATTWISE_CORS_ORIGINS",
-        "http://localhost:5173,http://127.0.0.1:5173",
-    )
-    cors_origins = [
+    local_origins = [
+        "http://localhost:5173",
+        "http://localhost:3000",
+        "http://127.0.0.1:5173",
+    ]
+    configured_origins = os.environ.get("WATTWISE_CORS_ORIGINS", "")
+    cors_origins = local_origins + [
         origin.strip().rstrip("/")
         for origin in configured_origins.split(",")
         if origin.strip()
     ]
+    cors_origins = list(dict.fromkeys(cors_origins))
     if "*" in cors_origins:
         raise ValueError("WATTWISE_CORS_ORIGINS must contain explicit frontend origins, not '*'.")
     CORS(app, resources={r"/api/*": {"origins": cors_origins}})

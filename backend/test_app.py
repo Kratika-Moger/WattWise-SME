@@ -35,6 +35,14 @@ class WattWiseApiTests(unittest.TestCase):
             response.headers.get("Access-Control-Allow-Origin"),
             "http://127.0.0.1:5173",
         )
+        localhost_3000 = self.app.get(
+            "/api/health",
+            headers={"Origin": "http://localhost:3000"},
+        )
+        self.assertEqual(
+            localhost_3000.headers.get("Access-Control-Allow-Origin"),
+            "http://localhost:3000",
+        )
         preflight = self.app.options(
             "/api/ocr",
             headers={
@@ -59,11 +67,21 @@ class WattWiseApiTests(unittest.TestCase):
             allowed.headers.get("Access-Control-Allow-Origin"),
             "https://wattwise.vercel.app",
         )
-        denied = configured_app.get(
+        self.assertEqual(
+            configured_app.get(
+                "/api/health",
+                headers={"Origin": "http://localhost:3000"},
+            ).headers.get("Access-Control-Allow-Origin"),
+            "http://localhost:3000",
+        )
+        localhost_5173 = configured_app.get(
             "/api/health",
             headers={"Origin": "http://localhost:5173"},
         )
-        self.assertIsNone(denied.headers.get("Access-Control-Allow-Origin"))
+        self.assertEqual(
+            localhost_5173.headers.get("Access-Control-Allow-Origin"),
+            "http://localhost:5173",
+        )
 
     def test_cors_rejects_wildcard_origins(self):
         with patch.dict("os.environ", {"WATTWISE_CORS_ORIGINS": "*"}):
