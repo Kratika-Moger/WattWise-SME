@@ -38,7 +38,7 @@ import {
   YAxis,
 } from "recharts";
 
-const API = (import.meta.env.VITE_API_URL || "").replace(/\/+$/, "");
+const API = (import.meta.env.VITE_API_URL || "").trim().replace(/\/+$/, "");
 const currency = new Intl.NumberFormat("en-IN", {
   style: "currency",
   currency: "INR",
@@ -291,17 +291,37 @@ function getSolarProfileState(bills, savedProfile, fallbackTariff) {
   };
 }
 
-async function request(path, options) {
+function buildApiUrl(path) {
   if (!API) {
-    throw new Error("VITE_API_URL is not configured. Set it to the deployed Flask API base URL.");
+    const error = new Error("VITE_API_URL is not configured. Set it to the deployed Flask API base URL.");
+    console.error("[WattWise API] Missing VITE_API_URL.", error);
+    throw error;
   }
+
+  const base = API;
+  const endpoint = `/${String(path).replace(/^\/+/, "")}`;
+  const normalizedEndpoint = /\/api$/i.test(base)
+    ? endpoint.replace(/^\/api(?=\/|$)/i, "")
+    : endpoint;
+  return `${base}${normalizedEndpoint}`;
+}
+
+async function request(path, options) {
+  const method = options?.method || "GET";
+  const url = buildApiUrl(path);
   let response;
   try {
-    response = await fetch(`${API}${path}`, options);
+    response = await fetch(url, options);
   } catch (error) {
+    console.error("[WattWise API] Fetch failed; check network access and CORS.", {
+      method,
+      url,
+      origin: window.location.origin,
+      error,
+    });
     if (error instanceof TypeError) {
       throw new Error(
-        `Unable to reach the WattWise API at ${API}. Start Flask with "python backend\\app.py" and verify VITE_API_URL.`,
+        `Unable to reach the WattWise API at ${url}. Check the network and CORS configuration for ${window.location.origin}.`,
       );
     }
     throw error;
@@ -309,19 +329,46 @@ async function request(path, options) {
   if (!response.ok) {
     let message = `Request failed (${response.status}).`;
     try {
-      message = (await response.json()).error || message;
-    } catch {
-      // Keep the HTTP error visible if the server response is not JSON.
+      const payload = await response.json();
+      message = payload?.error || message;
+    } catch (error) {
+      console.error("[WattWise API] Could not parse the error response.", {
+        method,
+        url,
+        status: response.status,
+        error,
+      });
     }
+    console.error("[WattWise API] Request returned an HTTP error.", {
+      method,
+      url,
+      status: response.status,
+      statusText: response.statusText,
+      message,
+    });
     throw new Error(message);
   }
   if (response.status === 204) return null;
-  return response.json();
+  try {
+    return await response.json();
+  } catch (error) {
+    console.error("[WattWise API] Response was not valid JSON.", {
+      method,
+      url,
+      status: response.status,
+      error,
+    });
+    throw new Error(`The WattWise API returned invalid JSON for ${method} ${url}.`);
+  }
 }
 
 async function checkApiHealth() {
   const health = await request("/health");
   if (health?.status !== "ok") {
+    console.error("[WattWise API] Health check returned an unexpected response.", {
+      url: buildApiUrl("/health"),
+      response: health,
+    });
     throw new Error("The WattWise API health check returned an unexpected response.");
   }
 }
