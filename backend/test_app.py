@@ -37,6 +37,39 @@ class WattWiseApiTests(unittest.TestCase):
         )
         self.assertEqual(preflight.headers.get("Access-Control-Allow-Origin"), "http://localhost:5173")
 
+    def test_cors_origins_are_configurable(self):
+        cors_origins = "https://wattwise.vercel.app,https://dashboard.example.com"
+        database_path = Path(self.temp_dir.name) / "cors.sqlite"
+        with patch.dict("os.environ", {"WATTWISE_CORS_ORIGINS": cors_origins}):
+            configured_app = create_app(database_path).test_client()
+
+        allowed = configured_app.get(
+            "/api/health",
+            headers={"Origin": "https://wattwise.vercel.app"},
+        )
+        self.assertEqual(
+            allowed.headers.get("Access-Control-Allow-Origin"),
+            "https://wattwise.vercel.app",
+        )
+        denied = configured_app.get(
+            "/api/health",
+            headers={"Origin": "http://localhost:5173"},
+        )
+        self.assertIsNone(denied.headers.get("Access-Control-Allow-Origin"))
+
+    def test_cors_rejects_wildcard_origins(self):
+        with patch.dict("os.environ", {"WATTWISE_CORS_ORIGINS": "*"}):
+            with self.assertRaisesRegex(ValueError, "explicit frontend origins"):
+                create_app(Path(self.temp_dir.name) / "wildcard.sqlite")
+
+    def test_database_path_uses_environment_variable(self):
+        database_path = Path(self.temp_dir.name) / "configured.sqlite"
+        with patch.dict("os.environ", {"WATTWISE_DATABASE": str(database_path)}):
+            configured_app = create_app().test_client()
+
+        configured_app.get("/api/health")
+        self.assertTrue(database_path.exists())
+
     def test_required_api_routes_are_registered(self):
         expected = {
             ("GET", "/api/health"),

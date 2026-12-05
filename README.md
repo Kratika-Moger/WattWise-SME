@@ -6,7 +6,7 @@ Season-aware energy intelligence for small businesses. The dashboard combines us
 
 - Python 3.10+
 - Node.js 18+
-- Tesseract OCR installed on the backend computer and available on `PATH`
+- Tesseract OCR installed on the backend computer and available on `PATH` when running without Docker
 
 ### Install Tesseract on Windows
 
@@ -24,7 +24,7 @@ python -m venv .venv
 .\.venv\Scripts\python.exe backend\app.py
 ```
 
-The API starts at `http://127.0.0.1:5000`. SQLite is initialized automatically at `backend\wattwise.db`. To use another database file, set `WATTWISE_DATABASE` before starting Flask.
+The API starts at `http://127.0.0.1:5000`. SQLite is initialized automatically at `backend\wattwise.db`. To use another database file, set `WATTWISE_DATABASE` before starting Flask. Set `WATTWISE_CORS_ORIGINS` to a comma-separated list of exact frontend origins when testing cross-origin requests.
 
 ### Terminal 2: React dashboard
 
@@ -33,7 +33,27 @@ npm.cmd install
 npm.cmd run dev
 ```
 
-Open the Vite URL printed in the terminal (normally `http://127.0.0.1:5173`). To point the dashboard at a different backend, create a root `.env` file with `VITE_API_URL=http://127.0.0.1:5000/api`, then restart Vite.
+Open the Vite URL printed in the terminal (normally `http://127.0.0.1:5173`). Create a root `.env` file with `VITE_API_URL=http://127.0.0.1:5000/api`, then restart Vite. Production builds require `VITE_API_URL` to be an absolute HTTPS URL; there is no production localhost fallback.
+
+## Production deployment
+
+### Frontend on Vercel
+
+- Import the project root and select the Vite framework preset.
+- Build command: `npm run build`
+- Output directory: `dist`
+- Set the build-time environment variable `VITE_API_URL` to the Render API base URL, including `/api` (for example, `https://<your-render-service>.onrender.com/api`). Production builds fail if this is missing, not HTTPS, or points to localhost. Redeploy after changing it.
+
+### Backend on Render
+
+- Create a Docker Web Service with the project `backend` directory as its root/context and `Dockerfile` as its Dockerfile.
+- The image installs Tesseract OCR and English language data, then runs the Flask `app` with Gunicorn. The process binds to `0.0.0.0:$PORT`; Render supplies `PORT` (the image defaults to `10000` for local Docker runs).
+- Set the Render health check path to `/api/health`.
+- Attach a persistent disk mounted at `/var/data`, then set `WATTWISE_DATABASE=/var/data/wattwise.db`. Render disks require a paid web service, are limited to one service instance, and are not available during builds. The app creates the directory/table as needed and does not replace existing database contents.
+- Set `WATTWISE_CORS_ORIGINS` to your exact Vercel origin, such as `https://<your-project>.vercel.app`. Add any custom domain as another comma-separated origin. Do not use `*`.
+- The health endpoint is `GET /api/health`.
+
+The database file inside a container is not durable without the persistent disk. Back up or migrate existing SQLite data separately if it needs to move to Render; the deployment image intentionally excludes local `.db` files.
 
 ## Features and data notes
 

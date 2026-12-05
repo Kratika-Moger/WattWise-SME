@@ -65,8 +65,23 @@ def extract_pdf_text(data):
 def create_app(database_path=None):
     app = Flask(__name__)
     app.config["MAX_CONTENT_LENGTH"] = MAX_UPLOAD_BYTES
-    CORS(app, resources={r"/api/*": {"origins": ["http://localhost:5173", "http://127.0.0.1:5173"]}})
-    db_path = Path(database_path) if database_path else DATABASE
+    configured_origins = os.environ.get(
+        "WATTWISE_CORS_ORIGINS",
+        "http://localhost:5173,http://127.0.0.1:5173",
+    )
+    cors_origins = [
+        origin.strip().rstrip("/")
+        for origin in configured_origins.split(",")
+        if origin.strip()
+    ]
+    if "*" in cors_origins:
+        raise ValueError("WATTWISE_CORS_ORIGINS must contain explicit frontend origins, not '*'.")
+    CORS(app, resources={r"/api/*": {"origins": cors_origins}})
+    db_path = (
+        Path(database_path)
+        if database_path is not None
+        else Path(os.environ.get("WATTWISE_DATABASE", DATABASE))
+    )
 
     @contextmanager
     def connect_db():
@@ -495,4 +510,4 @@ app = create_app()
 
 
 if __name__ == "__main__":
-    app.run(host="127.0.0.1", port=5000, debug=True)
+    app.run(host="0.0.0.0", port=int(os.environ.get("PORT", "5000")), debug=False)

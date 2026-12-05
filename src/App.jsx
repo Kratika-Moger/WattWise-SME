@@ -38,7 +38,7 @@ import {
   YAxis,
 } from "recharts";
 
-const API = import.meta.env.VITE_API_URL || "http://127.0.0.1:5000/api";
+const API = (import.meta.env.VITE_API_URL || "").replace(/\/+$/, "");
 const currency = new Intl.NumberFormat("en-IN", {
   style: "currency",
   currency: "INR",
@@ -292,6 +292,9 @@ function getSolarProfileState(bills, savedProfile, fallbackTariff) {
 }
 
 async function request(path, options) {
+  if (!API) {
+    throw new Error("VITE_API_URL is not configured. Set it to the deployed Flask API base URL.");
+  }
   let response;
   try {
     response = await fetch(`${API}${path}`, options);
