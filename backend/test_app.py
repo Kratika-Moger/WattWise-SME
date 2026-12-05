@@ -43,6 +43,14 @@ class WattWiseApiTests(unittest.TestCase):
             localhost_3000.headers.get("Access-Control-Allow-Origin"),
             "http://localhost:3000",
         )
+        vercel_origin = self.app.get(
+            "/api/health",
+            headers={"Origin": "https://watt-wise-sme-8tid.vercel.app"},
+        )
+        self.assertEqual(
+            vercel_origin.headers.get("Access-Control-Allow-Origin"),
+            "https://watt-wise-sme-8tid.vercel.app",
+        )
         preflight = self.app.options(
             "/api/ocr",
             headers={
@@ -52,6 +60,19 @@ class WattWiseApiTests(unittest.TestCase):
             },
         )
         self.assertEqual(preflight.headers.get("Access-Control-Allow-Origin"), "http://localhost:5173")
+        vercel_preflight = self.app.options(
+            "/api/ocr",
+            headers={
+                "Origin": "https://watt-wise-sme-8tid.vercel.app",
+                "Access-Control-Request-Method": "POST",
+                "Access-Control-Request-Headers": "content-type",
+            },
+        )
+        self.assertEqual(vercel_preflight.status_code, 200)
+        self.assertEqual(
+            vercel_preflight.headers.get("Access-Control-Allow-Origin"),
+            "https://watt-wise-sme-8tid.vercel.app",
+        )
 
     def test_cors_origins_are_configurable(self):
         cors_origins = "https://wattwise.vercel.app,https://dashboard.example.com"
@@ -73,6 +94,13 @@ class WattWiseApiTests(unittest.TestCase):
                 headers={"Origin": "http://localhost:3000"},
             ).headers.get("Access-Control-Allow-Origin"),
             "http://localhost:3000",
+        )
+        self.assertEqual(
+            configured_app.get(
+                "/api/health",
+                headers={"Origin": "https://watt-wise-sme-8tid.vercel.app"},
+            ).headers.get("Access-Control-Allow-Origin"),
+            "https://watt-wise-sme-8tid.vercel.app",
         )
         localhost_5173 = configured_app.get(
             "/api/health",

@@ -50,7 +50,7 @@ Open the Vite URL printed in the terminal (normally `http://127.0.0.1:5173`). Th
 - The image installs Tesseract OCR and English language data, then runs the Flask `app` with Gunicorn. The process binds to `0.0.0.0:$PORT`; Render supplies `PORT` (the image defaults to `10000` for local Docker runs).
 - Set the Render health check path to `/api/health`.
 - Attach a persistent disk mounted at `/var/data`, then set `WATTWISE_DATABASE=/var/data/wattwise.db`. Render disks require a paid web service, are limited to one service instance, and are not available during builds. The app creates the directory/table as needed and does not replace existing database contents.
-- When you deploy the frontend, add its exact origin (for example, `https://<your-project>.vercel.app`) to `WATTWISE_CORS_ORIGINS`. The local development origins remain allowed. Add any custom domain as another comma-separated origin. Do not use `*`.
+- The current Vercel origin `https://watt-wise-sme-8tid.vercel.app` is included in the backend CORS defaults. Add future preview or custom domains through the comma-separated `WATTWISE_CORS_ORIGINS` environment variable. Local development origins remain allowed. Do not use `*`.
 - The health endpoint is `GET /api/health`.
 
 The database file inside a container is not durable without the persistent disk. Back up or migrate existing SQLite data separately if it needs to move to Render; the deployment image intentionally excludes local `.db` files.

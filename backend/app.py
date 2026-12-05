@@ -65,13 +65,14 @@ def extract_pdf_text(data):
 def create_app(database_path=None):
     app = Flask(__name__)
     app.config["MAX_CONTENT_LENGTH"] = MAX_UPLOAD_BYTES
-    local_origins = [
+    default_origins = [
         "http://localhost:5173",
         "http://localhost:3000",
         "http://127.0.0.1:5173",
+        "https://watt-wise-sme-8tid.vercel.app",
     ]
     configured_origins = os.environ.get("WATTWISE_CORS_ORIGINS", "")
-    cors_origins = local_origins + [
+    cors_origins = default_origins + [
         origin.strip().rstrip("/")
         for origin in configured_origins.split(",")
         if origin.strip()
