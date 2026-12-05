@@ -46,8 +46,8 @@ Open the Vite URL printed in the terminal (normally `http://127.0.0.1:5173`). Th
 
 ### Backend on Render
 
-- Create a Docker Web Service with the project `backend` directory as its root/context and `Dockerfile` as its Dockerfile.
-- The image installs Tesseract OCR and English language data, then runs the Flask `app` with Gunicorn. The process binds to `0.0.0.0:$PORT`; Render supplies `PORT` (the image defaults to `10000` for local Docker runs).
+- Use the Docker runtime for the backend service. Set its root directory to `backend`, Dockerfile path to `Dockerfile`, and Docker build context to `.` (relative to that root). If Render does not let an existing native-runtime service switch to Docker, create a new Docker Web Service from the same repository and branch.
+- The `python:3.12-slim` image installs Tesseract OCR and English language data, verifies `tesseract --version` and English OCR during the build, then runs the Flask `app` with Gunicorn. The process binds to `0.0.0.0:$PORT`; Render supplies `PORT` (the image defaults to `10000` for local Docker runs).
 - Set the Render health check path to `/api/health`.
 - Attach a persistent disk mounted at `/var/data`, then set `WATTWISE_DATABASE=/var/data/wattwise.db`. Render disks require a paid web service, are limited to one service instance, and are not available during builds. The app creates the directory/table as needed and does not replace existing database contents.
 - The current Vercel origin `https://watt-wise-sme-8tid.vercel.app` is included in the backend CORS defaults. Add future preview or custom domains through the comma-separated `WATTWISE_CORS_ORIGINS` environment variable. Local development origins remain allowed. Do not use `*`.

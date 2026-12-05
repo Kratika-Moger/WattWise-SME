@@ -1,4 +1,4 @@
-FROM python:3.11-slim-bookworm
+FROM python:3.12-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
@@ -9,7 +9,9 @@ WORKDIR /app
 
 RUN apt-get update \
     && apt-get install -y --no-install-recommends gosu tesseract-ocr tesseract-ocr-eng \
+    && tesseract --version \
     && tesseract --list-langs | grep -Fxq eng \
+    && apt-get clean \
     && rm -rf /var/lib/apt/lists/*
 
 COPY requirements.txt ./
@@ -22,4 +24,4 @@ RUN useradd --create-home --uid 10001 appuser \
 
 EXPOSE 10000
 
-CMD ["sh", "-c", "chown -R appuser:appuser /var/data && exec gosu appuser gunicorn --bind 0.0.0.0:${PORT:-10000} --workers 1 --threads 4 --timeout 120 app:app"]
+CMD ["sh", "-c", "chown -R appuser:appuser /var/data && exec gosu appuser gunicorn app:app --bind 0.0.0.0:$PORT --workers 1 --threads 4 --timeout 120"]
