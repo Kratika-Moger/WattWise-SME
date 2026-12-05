@@ -20,6 +20,14 @@ class WattWiseApiTests(unittest.TestCase):
         self.temp_dir.cleanup()
 
     def test_health_route_and_vite_cors(self):
+        root_response = self.app.get("/")
+        self.assertEqual(root_response.status_code, 200)
+        self.assertEqual(root_response.get_data(as_text=True), "WattWise Backend is Running Successfully!")
+        self.assertEqual(
+            self.app.get("/health").get_json(),
+            {"status": "success", "message": "Backend is working"},
+        )
+
         response = self.app.get("/api/health", headers={"Origin": "http://127.0.0.1:5173"})
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.get_json(), {"status": "ok"})
@@ -72,6 +80,8 @@ class WattWiseApiTests(unittest.TestCase):
 
     def test_required_api_routes_are_registered(self):
         expected = {
+            ("GET", "/"),
+            ("GET", "/health"),
             ("GET", "/api/health"),
             ("GET", "/api/bills"),
             ("POST", "/api/bills"),

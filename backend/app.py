@@ -173,6 +173,14 @@ def create_app(database_path=None):
     def solar_profile_dict(row):
         return {**json.loads(row["inputs"]), "updated_at": row["updated_at"]}
 
+    @app.get("/")
+    def root_health():
+        return "WattWise Backend is Running Successfully!"
+
+    @app.get("/health")
+    def health_check():
+        return jsonify({"status": "success", "message": "Backend is working"})
+
     @app.get("/api/health")
     def health():
         return jsonify({"status": "ok"})
